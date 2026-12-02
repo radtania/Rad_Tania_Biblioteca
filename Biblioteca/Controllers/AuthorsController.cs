@@ -27,7 +27,27 @@ public class AuthorsController : Controller
         }
 
         var author = await _context.Author
-            .FirstOrDefaultAsync(m => m.ID == id);
+            .AsNoTracking()
+            .Where(a => a.ID == id)
+            .Select(a => new AuthorDetailsViewModel
+            {
+                ID = a.ID,
+                FullName = a.FirstName + " " + a.LastName,
+                FirstYear = a.Books.Min(b => (int?)b.Year),
+                LastYear = a.Books.Max(b => (int?)b.Year),
+                TotalOrders = a.Books.SelectMany(b => b.Orders).Count(),
+                Books = a.Books
+                    .OrderBy(b => b.Title)
+                    .Select(b => new AuthorBookItem(
+                        b.ID,
+                        b.Title,
+                        b.Genre != null ? b.Genre.Name : "",
+                        b.Price,
+                        b.Orders.Count()))
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+
         if (author == null)
         {
             return NotFound();
