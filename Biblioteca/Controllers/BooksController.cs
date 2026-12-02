@@ -16,14 +16,24 @@ public class BooksController : Controller
     }
 
     // GET: BOOKS
-    public async Task<IActionResult> Index(string? sortOrder, string? searchString)
+    public async Task<IActionResult> Index(string? sortOrder, string? currentFilter, string? searchString, int? pageNumber)
     {
         ViewData["CurrentSort"] = sortOrder;
-        ViewData["CurrentFilter"] = searchString;
         ViewData["TitleSort"] = sortOrder == "title" ? "title_desc" : "title";
         ViewData["AuthorSort"] = sortOrder == "author" ? "author_desc" : "author";
         ViewData["PriceSort"] = sortOrder == "price" ? "price_desc" : "price";
         ViewData["OrdersSort"] = (string.IsNullOrEmpty(sortOrder) || sortOrder == "orders_desc") ? "orders" : "orders_desc";
+
+        // la o căutare nouă revenim pe pagina 1; altfel păstrăm filtrul vechi
+        if (searchString != null)
+        {
+            pageNumber = 1;
+        }
+        else
+        {
+            searchString = currentFilter;
+        }
+        ViewData["CurrentFilter"] = searchString;
 
         var books = _context.Book.AsNoTracking().AsQueryable();
 
@@ -47,15 +57,16 @@ public class BooksController : Controller
             _ => books.OrderByDescending(b => b.Orders.Count()).ThenBy(b => b.Title)
         };
 
-        var list = await books.Select(b => new BookListItem(
+        var items = books.Select(b => new BookListItem(
             b.ID,
             b.Title,
             b.Author != null ? b.Author.FirstName + " " + b.Author.LastName : "",
             b.Genre != null ? b.Genre.Name : "",
             b.Price,
-            b.Orders.Count())).ToListAsync();
+            b.Orders.Count()));
 
-        return View(list);
+        int pageSize = 6;
+        return View(await PaginatedList<BookListItem>.CreateAsync(items, pageNumber ?? 1, pageSize));
     }
 
     // GET: BOOKS/Details/5

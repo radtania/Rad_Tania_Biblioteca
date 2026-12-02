@@ -1,4 +1,4 @@
-@model IEnumerable<Biblioteca.Models.BookListItem>
+@model Biblioteca.Models.PaginatedList<Biblioteca.Models.BookListItem>
 
 @{
     ViewData["Title"] = "Catalog";
@@ -23,17 +23,17 @@
     <thead>
         <tr>
             <th>
-                <a asp-action="Index" asp-route-sortOrder="@ViewData["TitleSort"]" asp-route-searchString="@ViewData["CurrentFilter"]">Titlu</a>
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["TitleSort"]" asp-route-currentFilter="@ViewData["CurrentFilter"]">Titlu</a>
             </th>
             <th>
-                <a asp-action="Index" asp-route-sortOrder="@ViewData["AuthorSort"]" asp-route-searchString="@ViewData["CurrentFilter"]">Autor</a>
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["AuthorSort"]" asp-route-currentFilter="@ViewData["CurrentFilter"]">Autor</a>
             </th>
             <th>Gen</th>
             <th>
-                <a asp-action="Index" asp-route-sortOrder="@ViewData["PriceSort"]" asp-route-searchString="@ViewData["CurrentFilter"]">Preț</a>
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["PriceSort"]" asp-route-currentFilter="@ViewData["CurrentFilter"]">Preț</a>
             </th>
             <th>
-                <a asp-action="Index" asp-route-sortOrder="@ViewData["OrdersSort"]" asp-route-searchString="@ViewData["CurrentFilter"]">Comenzi</a>
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["OrdersSort"]" asp-route-currentFilter="@ViewData["CurrentFilter"]">Comenzi</a>
             </th>
             <th></th>
         </tr>
@@ -56,3 +56,22 @@
         }
     </tbody>
 </table>
+
+@{
+    var prevDisabled = !Model.HasPreviousPage ? "disabled" : "";
+    var nextDisabled = !Model.HasNextPage ? "disabled" : "";
+}
+
+<a asp-action="Index"
+   asp-route-sortOrder="@ViewData["CurrentSort"]"
+   asp-route-pageNumber="@(Model.PageIndex - 1)"
+   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+   class="btn btn-outline-primary @prevDisabled">Anterior</a>
+
+<span class="mx-2">Pagina @Model.PageIndex din @Model.TotalPages</span>
+
+<a asp-action="Index"
+   asp-route-sortOrder="@ViewData["CurrentSort"]"
+   asp-route-pageNumber="@(Model.PageIndex + 1)"
+   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+   class="btn btn-outline-primary @nextDisabled">Următoarea</a>
