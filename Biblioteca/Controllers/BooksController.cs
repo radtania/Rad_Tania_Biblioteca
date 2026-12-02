@@ -16,7 +16,7 @@ public class BooksController : Controller
     }
 
     // GET: BOOKS
-    public async Task<IActionResult> Index(string? sortOrder, string? currentFilter, string? searchString, int? pageNumber)
+    public async Task<IActionResult> Index(string? sortOrder, string? currentFilter, string? searchString, int? pageNumber, int? publisherId)
     {
         ViewData["CurrentSort"] = sortOrder;
         ViewData["TitleSort"] = sortOrder == "title" ? "title_desc" : "title";
@@ -24,7 +24,7 @@ public class BooksController : Controller
         ViewData["PriceSort"] = sortOrder == "price" ? "price_desc" : "price";
         ViewData["OrdersSort"] = (string.IsNullOrEmpty(sortOrder) || sortOrder == "orders_desc") ? "orders" : "orders_desc";
 
-        // la o căutare nouă revenim pe pagina 1; altfel păstrăm filtrul vechi
+        // la o căutare/filtrare nouă revenim pe pagina 1; altfel păstrăm filtrul vechi
         if (searchString != null)
         {
             pageNumber = 1;
@@ -34,6 +34,9 @@ public class BooksController : Controller
             searchString = currentFilter;
         }
         ViewData["CurrentFilter"] = searchString;
+        ViewData["CurrentPublisher"] = publisherId;
+        ViewData["PublisherList"] = new SelectList(
+            _context.Publisher.OrderBy(p => p.Name), "ID", "Name", publisherId);
 
         var books = _context.Book.AsNoTracking().AsQueryable();
 
@@ -42,6 +45,12 @@ public class BooksController : Controller
             books = books.Where(b => b.Title.Contains(searchString)
                 || (b.Author != null && b.Author.LastName.Contains(searchString))
                 || (b.Author != null && b.Author.FirstName.Contains(searchString)));
+        }
+
+        // [V3] filtru după editură
+        if (publisherId != null)
+        {
+            books = books.Where(b => b.Publishers.Any(p => p.ID == publisherId));
         }
 
         // implicit (sortOrder gol sau "orders_desc"): după numărul de comenzi, descrescător
