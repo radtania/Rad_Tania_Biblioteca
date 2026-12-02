@@ -16,20 +16,46 @@ public class BooksController : Controller
     }
 
     // GET: BOOKS
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? sortOrder, string? searchString)
     {
-        var sw = Stopwatch.StartNew();
+        ViewData["CurrentSort"] = sortOrder;
+        ViewData["CurrentFilter"] = searchString;
+        ViewData["TitleSort"] = sortOrder == "title" ? "title_desc" : "title";
+        ViewData["AuthorSort"] = sortOrder == "author" ? "author_desc" : "author";
+        ViewData["PriceSort"] = sortOrder == "price" ? "price_desc" : "price";
+        ViewData["OrdersSort"] = (string.IsNullOrEmpty(sortOrder) || sortOrder == "orders_desc") ? "orders" : "orders_desc";
 
-        // ---------- D · proiecție ----------
-        var rows = await _context.Book
-            .Select(b => new BookRow(b.Title,
-                b.Author!.FirstName + " " + b.Author.LastName,
-                b.Orders.Count))
-            .ToListAsync();
-        // ---------- sfârșit variantă ----------
+        var books = _context.Book.AsNoTracking().AsQueryable();
 
-        _logger.LogInformation("Index: {Ms} ms", sw.ElapsedMilliseconds);
-        return View(rows);
+        if (!string.IsNullOrEmpty(searchString))
+        {
+            books = books.Where(b => b.Title.Contains(searchString)
+                || (b.Author != null && b.Author.LastName.Contains(searchString))
+                || (b.Author != null && b.Author.FirstName.Contains(searchString)));
+        }
+
+        // implicit (sortOrder gol sau "orders_desc"): după numărul de comenzi, descrescător
+        books = sortOrder switch
+        {
+            "title" => books.OrderBy(b => b.Title),
+            "title_desc" => books.OrderByDescending(b => b.Title),
+            "author" => books.OrderBy(b => b.Author!.LastName).ThenBy(b => b.Author!.FirstName),
+            "author_desc" => books.OrderByDescending(b => b.Author!.LastName).ThenByDescending(b => b.Author!.FirstName),
+            "price" => books.OrderBy(b => b.Price),
+            "price_desc" => books.OrderByDescending(b => b.Price),
+            "orders" => books.OrderBy(b => b.Orders.Count()).ThenBy(b => b.Title),
+            _ => books.OrderByDescending(b => b.Orders.Count()).ThenBy(b => b.Title)
+        };
+
+        var list = await books.Select(b => new BookListItem(
+            b.ID,
+            b.Title,
+            b.Author != null ? b.Author.FirstName + " " + b.Author.LastName : "",
+            b.Genre != null ? b.Genre.Name : "",
+            b.Price,
+            b.Orders.Count())).ToListAsync();
+
+        return View(list);
     }
 
     // GET: BOOKS/Details/5
