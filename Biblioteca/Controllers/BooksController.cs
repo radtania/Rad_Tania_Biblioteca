@@ -77,73 +77,75 @@ public class BooksController : Controller
     // GET: BOOKS/Edit/5
     public async Task<IActionResult> Edit(int? id)
     {
-        if (id == null)
-        {
-            return NotFound();
-        }
+        if (id == null) return NotFound();
 
         var book = await _context.Book.FindAsync(id);
-        if (book == null)
+        if (book == null) return NotFound();
+
+        var vm = new BookEditViewModel
         {
-            return NotFound();
-        }
-        ViewData["AuthorID"] = new SelectList(_context.Author.OrderBy(a => a.LastName), "ID", "FullName", book.AuthorID);
-        ViewData["GenreID"] = new SelectList(_context.Genre.OrderBy(g => g.Name), "ID", "Name", book.GenreID);
-        return View(book);
+            ID = book.ID,
+            Title = book.Title,
+            Year = book.Year,
+            Price = book.Price,
+            Description = book.Description,
+            AuthorID = book.AuthorID,
+            GenreID = book.GenreID
+        };
+        ViewData["AuthorID"] = new SelectList(_context.Author.OrderBy(a => a.LastName), "ID", "FullName", vm.AuthorID);
+        ViewData["GenreID"] = new SelectList(_context.Genre.OrderBy(g => g.Name), "ID", "Name", vm.GenreID);
+        return View(vm);
     }
 
     // POST: BOOKS/Edit/5
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("ID,Title,Year,Price,Description,AuthorID,GenreID")] Book book)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, BookEditViewModel vm)
     {
-        if (id != book.ID)
+        if (id != vm.ID) return NotFound();
+
+        if (!ModelState.IsValid)
         {
-            return NotFound();
+            ViewData["AuthorID"] = new SelectList(_context.Author.OrderBy(a => a.LastName), "ID", "FullName", vm.AuthorID);
+            ViewData["GenreID"] = new SelectList(_context.Genre.OrderBy(g => g.Name), "ID", "Name", vm.GenreID);
+            return View(vm);
         }
 
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Update(book);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!BookExists(book.ID))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
-        }
-        ViewData["AuthorID"] = new SelectList(_context.Author.OrderBy(a => a.LastName), "ID", "FullName", book.AuthorID);
-        ViewData["GenreID"] = new SelectList(_context.Genre.OrderBy(g => g.Name), "ID", "Name", book.GenreID);
-        return View(book);
+        var book = await _context.Book.FindAsync(id);
+        if (book is null) return NotFound();
+
+        book.Title = vm.Title;
+        book.Year = vm.Year;
+        book.Price = vm.Price;
+        book.Description = vm.Description;
+        book.AuthorID = vm.AuthorID;
+        book.GenreID = vm.GenreID;
+
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
     }
 
-    // GET: BOOKS/Delete/5
-    public async Task<IActionResult> Delete(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
 
-        var book = await _context.Book
-            .FirstOrDefaultAsync(m => m.ID == id);
-        if (book == null)
-        {
-            return NotFound();
-        }
+    // POST: BOOKS/Edit/5
+    //[HttpPost, ActionName("Edit"), ValidateAntiForgeryToken]
+    //public async Task<IActionResult> EditPost(int? id)
+    //{
+    //    if (id == null) return NotFound();
 
-        return View(book);
-    }
+    //    var bookToUpdate = await _context.Book.FirstOrDefaultAsync(b => b.ID == id);
+    //    if (bookToUpdate == null) return NotFound();
+
+    //    if (await TryUpdateModelAsync(bookToUpdate, "",
+    //            b => b.Title, b => b.Year, b => b.Price,
+    //            b => b.Description, b => b.AuthorID, b => b.GenreID))
+    //    {
+    //        await _context.SaveChangesAsync();
+    //        return RedirectToAction(nameof(Index));
+    //    }
+
+    //    ViewData["AuthorID"] = new SelectList(_context.Author.OrderBy(a => a.LastName), "ID", "FullName", bookToUpdate.AuthorID);
+    //    ViewData["GenreID"] = new SelectList(_context.Genre.OrderBy(g => g.Name), "ID", "Name", bookToUpdate.GenreID);
+    //    return View(bookToUpdate);
+    //}
 
     // POST: BOOKS/Delete/5
     [HttpPost, ActionName("Delete")]
